@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import Papa from 'papaparse';
 import { generateBoardingSequence } from '@/lib/boarding';
 import { saveBoardingSequence } from '@/app/actions';
 import type { Booking, BoardingSequenceItem } from '@/lib/types';
-import { extractBookingDataFromCsv } from '@/ai/flows/extract-booking-data-from-csv';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,32 +69,68 @@ export default function BoardingGeniusPage() {
     setSequence([]);
 
     try {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const csvDataUri = e.target?.result as string;
-          if(!csvDataUri) throw new Error("Could not read file.");
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          const requiredFields = ['Booking_ID', 'Seats'];
+          if (!results.meta.fields || !requiredFields.every(field => results.meta.fields?.includes(field))) {
+            toast({
+              variant: 'destructive',
+              title: 'Invalid CSV Header',
+              description: "CSV must include 'Booking_ID' and 'Seats' columns.",
+            });
+            setIsLoadingCsv(false);
+            return;
+          }
+          
+          const parsedData = results.data as any[];
+          const validBookings: Booking[] = [];
+          const invalidRows: any[] = [];
 
-          const extractedData = await extractBookingDataFromCsv({ csvDataUri });
+          parsedData.forEach((row, index) => {
+            const bookingId = Number(row.Booking_ID);
+            const seats = row.Seats;
 
-          if (!extractedData || extractedData.length === 0) {
-            throw new Error("No data could be extracted. Check the CSV format.");
+            if (!isNaN(bookingId) && bookingId > 0 && seats && typeof seats === 'string' && /^[A-Za-z]\d+(\s*,\s*[A-Za-z]\d+)*$/.test(seats)) {
+              if (!validBookings.some(b => b.Booking_ID === bookingId)) {
+                validBookings.push({ Booking_ID: bookingId, Seats: seats.toUpperCase().replace(/\s/g, '') });
+              }
+            } else {
+              invalidRows.push({ ...row, originalRow: index + 2 });
+            }
+          });
+
+          if (invalidRows.length > 0) {
+            console.warn("Skipped invalid rows:", invalidRows);
+            toast({
+              variant: 'destructive',
+              title: 'Invalid Rows Skipped',
+              description: `${invalidRows.length} rows had formatting issues and were skipped.`,
+            });
           }
 
-          setBookings(extractedData);
-          toast({ title: 'CSV Processed', description: `${extractedData.length} bookings loaded successfully.` });
-        } catch(aiError) {
-          console.error('AI processing error:', aiError);
-          const message = aiError instanceof Error ? aiError.message : "An unknown error occurred during AI processing.";
-          toast({ variant: 'destructive', title: 'Processing Failed', description: message });
-        } finally {
+          if (validBookings.length === 0) {
+            toast({
+              variant: 'destructive',
+              title: 'No Valid Data',
+              description: 'No valid booking data could be parsed from the file.',
+            });
+          } else {
+             setBookings(validBookings);
+             toast({ title: 'CSV Processed', description: `${validBookings.length} bookings loaded.` });
+          }
+          setIsLoadingCsv(false);
+        },
+        error: (error) => {
+          console.error('CSV parsing error:', error);
+          toast({ variant: 'destructive', title: 'Parsing Error', description: 'Failed to parse the CSV file.' });
           setIsLoadingCsv(false);
         }
-      };
-      reader.readAsDataURL(file);
+      });
     } catch (error) {
-      console.error('File reading error:', error);
-      toast({ variant: 'destructive', title: 'File Error', description: 'Could not read the selected file.' });
+      console.error('File processing error:', error);
+      toast({ variant: 'destructive', title: 'File Error', description: 'Could not process the selected file.' });
       setIsLoadingCsv(false);
     }
     event.target.value = '';
