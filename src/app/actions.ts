@@ -1,9 +1,9 @@
 'use server';
 
-import { collection, addDoc, serverTimestamp, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/firebase';
-import type { BoardingSequenceItem, PastRun } from '@/lib/types';
+import type { BoardingSequenceItem, PastRun, PastRunClient } from '@/lib/types';
 
 export async function saveBoardingSequence(sequence: BoardingSequenceItem[]) {
   try {
@@ -25,13 +25,20 @@ export async function saveBoardingSequence(sequence: BoardingSequenceItem[]) {
   }
 }
 
-export async function getPastRuns(): Promise<PastRun[]> {
+export async function getPastRuns(): Promise<PastRunClient[]> {
     const runsCollection = collection(db, 'boarding_runs');
     const q = query(runsCollection, orderBy('createdAt', 'desc'));
     const runsSnapshot = await getDocs(q);
-    const runsList = runsSnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as PastRun[];
+    
+    const runsList = runsSnapshot.docs.map(doc => {
+      const data = doc.data() as Omit<PastRun, 'id'>;
+      const createdAt = data.createdAt as Timestamp;
+      return {
+        id: doc.id,
+        createdAt: createdAt ? new Date(createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
+        sequence: data.sequence,
+      };
+    }) as PastRunClient[];
+
     return runsList;
 }
