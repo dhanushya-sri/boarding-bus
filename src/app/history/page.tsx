@@ -15,9 +15,13 @@ export default async function History() {
       ...run,
       createdAt: run.createdAt ? new Date(run.createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
     }));
-  } catch (e) {
+  } catch (e: any) {
     console.error("Failed to fetch past runs:", e);
-    error = "Could not connect to the database. Please ensure your Firebase configuration is correct and Firestore rules are set up.";
+    if (e.code === 'permission-denied' || (e.message && e.message.includes('PERMISSION_DENIED'))) {
+      error = "The Firestore API is not enabled for your project. Please enable it in the Google Cloud console for your Firebase project and then refresh this page.";
+    } else {
+      error = "Could not connect to the database. Please ensure your Firebase configuration is correct and Firestore rules are set up.";
+    }
   }
 
   if (error) {
