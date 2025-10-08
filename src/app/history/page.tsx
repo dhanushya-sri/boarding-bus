@@ -1,0 +1,36 @@
+import { getPastRuns } from '@/app/actions';
+import { HistoryPage } from '@/components/history-page';
+import type { PastRun, PastRunClient } from '@/lib/types';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
+
+export const dynamic = 'force-dynamic';
+
+export default async function History() {
+  let pastRuns: PastRunClient[] = [];
+  let error: string | null = null;
+  try {
+    const runsData = await getPastRuns() as PastRun[];
+    pastRuns = runsData.map(run => ({
+      ...run,
+      createdAt: run.createdAt ? new Date(run.createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
+    }));
+  } catch (e) {
+    console.error("Failed to fetch past runs:", e);
+    error = "Could not connect to the database. Please ensure your Firebase configuration is correct and Firestore rules are set up.";
+  }
+
+  if (error) {
+    return (
+      <div className="container py-10">
+        <Alert variant="destructive">
+          <Terminal className="h-4 w-4" />
+          <AlertTitle>Error Fetching History</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  return <HistoryPage initialRuns={pastRuns} />;
+}
