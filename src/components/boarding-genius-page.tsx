@@ -1,6 +1,8 @@
+
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -32,6 +34,7 @@ export default function BoardingGeniusPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingCsv, setIsLoadingCsv] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof manualFormSchema>>({
     resolver: zodResolver(manualFormSchema),
@@ -158,11 +161,13 @@ export default function BoardingGeniusPage() {
     setIsSaving(true);
     const result = await saveBoardingSequence(sequence);
     if (result.success) {
-      toast({ title: 'Sequence Saved', description: result.message });
+      toast({ title: 'Sequence Saved', description: 'Redirecting to history...' });
+      router.push('/history');
     } else {
       toast({ variant: 'destructive', title: 'Save Failed', description: result.message });
+      setIsSaving(false);
     }
-    setIsSaving(false);
+    // No need to set isSaving to false on success, as we are navigating away
   }
 
   return (
@@ -319,3 +324,5 @@ export default function BoardingGeniusPage() {
     </div>
   );
 }
+
+    
