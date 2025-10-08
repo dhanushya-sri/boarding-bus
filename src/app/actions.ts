@@ -38,7 +38,7 @@ export async function getPastRuns(): Promise<PastRunClient[]> {
         createdAt: createdAt ? new Date(createdAt.seconds * 1000).toISOString() : new Date().toISOString(),
         sequence: data.sequence,
       };
-    }) as PastRunClient[];
+    });
 
     return runsList;
 }
