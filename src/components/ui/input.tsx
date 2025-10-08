@@ -2,8 +2,12 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
+const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
+  ({ className, type, value, ...props }, ref) => {
+    // This logic prevents the "A component is changing an uncontrolled input to be controlled" warning.
+    // It ensures that the input is always controlled, either by the provided `value` or by an empty string.
+    const controlledValue = value === undefined || value === null ? '' : value;
+
     return (
       <input
         type={type}
@@ -12,6 +16,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
           className
         )}
         ref={ref}
+        value={controlledValue}
         {...props}
       />
     )

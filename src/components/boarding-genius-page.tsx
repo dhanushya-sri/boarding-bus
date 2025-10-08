@@ -21,7 +21,7 @@ import { Upload, Plus, Trash2, Rocket, Save, Loader2, FileWarning, ArrowRight, L
 import { ScrollArea } from './ui/scroll-area';
 
 const manualFormSchema = z.object({
-  bookingId: z.coerce.number().int().positive('ID must be a positive number.'),
+  bookingId: z.coerce.number({invalid_type_error: 'ID must be a number.'}).int().positive('ID must be a positive number.'),
   seats: z.string().min(1, 'Seats cannot be empty.').regex(/^[A-Za-z]\d+(\s*,\s*[A-Za-z]\d+)*$/, 'Invalid format. Example: A1, B12, C3'),
 });
 
@@ -36,7 +36,7 @@ export default function BoardingGeniusPage() {
   const form = useForm<z.infer<typeof manualFormSchema>>({
     resolver: zodResolver(manualFormSchema),
     defaultValues: {
-      bookingId: undefined,
+      bookingId: '' as any, // react-hook-form expects a string for a number input initially
       seats: '',
     },
   });
@@ -160,7 +160,7 @@ export default function BoardingGeniusPage() {
                         <FormField control={form.control} name="bookingId" render={({ field }) => (
                           <FormItem className="sm:col-span-1">
                             <FormLabel>Booking ID</FormLabel>
-                            <FormControl><Input type="number" placeholder="e.g., 101" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} /></FormControl>
+                            <FormControl><Input type="number" placeholder="e.g., 101" {...field} /></FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />
