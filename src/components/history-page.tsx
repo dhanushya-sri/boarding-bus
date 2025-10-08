@@ -1,7 +1,6 @@
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { PastRunClient } from '@/lib/types';
 import { Calendar, Hash } from 'lucide-react';
@@ -11,14 +10,14 @@ interface HistoryPageProps {
 }
 
 export function HistoryPage({ initialRuns }: HistoryPageProps) {
-  if (initialRuns.length === 0) {
+  if (!initialRuns || initialRuns.length === 0) {
     return (
       <div className="container max-w-4xl py-10">
         <div className="flex items-center justify-center rounded-lg border border-dashed p-12 text-center">
             <div className="flex flex-col items-center gap-2">
                 <h2 className="text-2xl font-semibold tracking-tight">No Saved Runs</h2>
                 <p className="text-sm text-muted-foreground">
-                    You haven't saved any boarding sequences yet.
+                    You haven't saved any boarding sequences yet. Go to the generator to create one.
                 </p>
             </div>
         </div>
